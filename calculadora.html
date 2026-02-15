@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora Retro</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+      font-family: Arial, sans-serif;
+      transition: background 0.5s, color 0.5s;
+    }
+    .calculator {
+      background: #fff;
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+      width: 340px;
+      transition: background 0.5s, color 0.5s;
+    }
+    .display {
+      background: #222;
+      color: #0f0;
+      font-size: 2rem;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: right;
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    button {
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      background: #f1f1f1;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #ddd;
+    }
+    button.op { background: #ff9f43; color: #fff; }
+    button.eq { background: #10ac84; color: #fff; grid-column: span 2; }
+    button.clear { background: #ee5253; color: #fff; }
+    .history {
+      margin-top: 15px;
+      max-height: 100px;
+      overflow-y: auto;
+      background: #fafafa;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      border: 1px solid #ddd;
+    }
+    .scientific {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .sci-btn {
+      background: #48dbfb;
+      color: #000;
+    }
+    .toggle-mode {
+      margin-top: 15px;
+      padding: 10px;
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      background: #576574;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    /* 🌙 Modo oscuro */
+    body.dark {
+      background: linear-gradient(135deg, #232526, #414345);
+      color: #eee;
+    }
+    body.dark .calculator {
+      background: #2f3640;
+      color: #f5f6fa;
+    }
+    body.dark .display {
+      background: #111;
+      color: #00ffcc;
+    }
+    body.dark .history {
+      background: #353b48;
+      color: #dcdde1;
+      border: 1px solid #555;
+    }
+    body.dark button {
+      background: #444;
+      color: #f1f1f1;
+    }
+    body.dark button:hover {
+      background: #555;
+    }
+    body.dark .op { background: #e17055; }
+    body.dark .eq { background: #00b894; }
+    body.dark .clear { background: #d63031; }
+    body.dark .sci-btn { background: #0984e3; }
+    body.dark .toggle-mode { background: #f39c12; color: #000; }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display" id="display">0</div>
+    <div class="buttons">
+      <button class="clear">C</button>
+      <button class="op">%</button>
+      <button class="op">√</button>
+      <button class="op">^</button>
+      <button>7</button>
+      <button>8</button>
+      <button>9</button>
+      <button class="op">/</button>
+      <button>4</button>
+      <button>5</button>
+      <button>6</button>
+      <button class="op">*</button>
+      <button>1</button>
+      <button>2</button>
+      <button>3</button>
+      <button class="op">-</button>
+      <button>0</button>
+      <button>.</button>
+      <button class="eq">=</button>
+      <button class="op">+</button>
+    </div>
+
+    <div class="scientific">
+      <button class="sci-btn">sin</button>
+      <button class="sci-btn">cos</button>
+      <button class="sci-btn">tan</button>
+      <button class="sci-btn">log</button>
+      <button class="sci-btn">ln</button>
+      <button class="sci-btn">(</button>
+      <button class="sci-btn">)</button>
+      <button class="sci-btn">π</button>
+    </div>
+
+    <button class="toggle-mode" id="toggleMode">🌙 Modo Oscuro</button>
+
+    <div class="history" id="history"></div>
+  </div>
+
+  <script>
+    const display = document.getElementById("display");
+    const historyDiv = document.getElementById("history");
+    const toggleBtn = document.getElementById("toggleMode");
+    let currentInput = "";
+    let history = [];
+
+    // 🎵 función para reproducir sonido retro
+    function playSound(freq = 440, duration = 100) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      osc.stop(ctx.currentTime + duration / 1000);
+    }
+
+    document.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.textContent;
+
+        if (btn.id === "toggleMode") return; 
+
+        playSound(400 + Math.random() * 300, 120); // 🔊 efecto arcade al presionar
+
+        if (btn.classList.contains("clear")) {
+          currentInput = "";
+          display.textContent = "0";
+        } else if (val === "=") {
+          try {
+            let exp = currentInput
+              .replace(/√/g, "Math.sqrt")
+              .replace(/\^/g, "**")
+              .replace(/π/g, "Math.PI")
+              .replace(/sin/g, "Math.sin")
+              .replace(/cos/g, "Math.cos")
+              .replace(/tan/g, "Math.tan")
+              .replace(/log/g, "Math.log10")
+              .replace(/ln/g, "Math.log");
+
+            const result = eval(exp);
+            display.textContent = result;
+            history.unshift(`${currentInput} = ${result}`);
+            if (history.length > 10) history.pop();
+            renderHistory();
+            currentInput = result.toString();
+          } catch {
+            display.textContent = "Error";
+            currentInput = "";
+          }
+        } else {
+          currentInput += val;
+          display.textContent = currentInput;
+        }
+      });
+    });
+
+    function renderHistory() {
+      historyDiv.innerHTML = history.map(h => `<div>${h}</div>`).join("");
+    }
+
+    // 🌙☀️ Alternar modo oscuro/claro
+    toggleBtn.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      if (document.body.classList.contains("dark")) {
+        toggleBtn.textContent = "☀️ Modo Claro";
+        playSound(600, 200);
+      } else {
+        toggleBtn.textContent = "🌙 Modo Oscuro";
+        playSound(300, 200);
+      }
+    });
+  </script>
+</body>
+</html>
